@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Inventory — LifeLink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --crimson:#C0392B; --crimson-l:#E74C3C; --crimson-d:#922B21;
+    --navy:#0D1B2A; --navy-l:#1A2E45; --muted:#7F8C8D;
+    --white:#FFFFFF; --green:#27AE60; --gold:#F39C12; --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--white);min-height:100vh;}
+
+  nav{background:rgba(13,27,42,.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(192,57,43,.3);
+    padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:68px;position:sticky;top:0;z-index:100;}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;display:flex;align-items:center;gap:10px;}
+  .logo-dot{width:10px;height:10px;background:var(--crimson);border-radius:50%;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.5);opacity:.6;}}
+  .nav-links{display:flex;gap:6px;}
+  .nav-links a{color:rgba(255,255,255,.7);text-decoration:none;padding:8px 16px;border-radius:8px;font-size:.9rem;font-weight:500;transition:all .2s;}
+  .nav-links a:hover,.nav-links a.active{background:rgba(192,57,43,.2);color:var(--white);}
+  .nav-links a.active{color:#FF6B6B;}
+
+  .page-wrap{max-width:1200px;margin:0 auto;padding:50px 40px;}
+  @media(max-width:768px){.page-wrap{padding:30px 20px;}nav{padding:0 20px;}.layout{grid-template-columns:1fr !important;}}
+
+  .page-header{margin-bottom:40px;}
+  .page-header h1{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;}
+  .page-header p{color:var(--muted);margin-top:8px;}
+
+  /* ── BLOOD TYPE GRID ── */
+  .blood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:36px;}
+  @media(max-width:600px){.blood-grid{grid-template-columns:repeat(2,1fr);}}
+  .blood-card{
+    background:var(--navy-l);border:1px solid rgba(255,255,255,.07);
+    border-radius:var(--radius);padding:20px 16px;text-align:center;
+    cursor:pointer;transition:all .25s;
+  }
+  .blood-card:hover,.blood-card.selected{border-color:var(--crimson);background:rgba(192,57,43,.12);}
+  .blood-type{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:#FF6B6B;}
+  .blood-units{font-size:.8rem;color:var(--muted);margin-top:4px;}
+  .blood-bar{height:4px;background:rgba(255,255,255,.07);border-radius:2px;margin-top:10px;overflow:hidden;}
+  .blood-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--crimson-d),var(--crimson-l));transition:width 1s ease;}
+  .stock-label{font-size:.72rem;font-weight:600;margin-top:6px;padding:2px 8px;border-radius:10px;display:inline-block;}
+  .stock-high{background:rgba(39,174,96,.15);color:#2ECC71;}
+  .stock-med {background:rgba(243,156,18,.15);color:var(--gold);}
+  .stock-low {background:rgba(192,57,43,.15);color:#FF6B6B;}
+  .stock-none{background:rgba(127,140,141,.15);color:var(--muted);}
+
+  /* ── LAYOUT ── */
+  .layout{display:grid;grid-template-columns:1fr 1.4fr;gap:24px;}
+
+  /* ── PANEL ── */
+  .panel{background:var(--navy-l);border:1px solid rgba(255,255,255,.07);border-radius:var(--radius);padding:28px;}
+  .panel-title{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+  .panel-title::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.08);}
+
+  /* ── FORM ── */
+  .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  label{font-size:.82rem;color:var(--muted);font-weight:500;}
+  input,select{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;
+    color:var(--white);padding:11px 14px;font-size:.9rem;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;}
+  input:focus,select:focus{border-color:var(--crimson);}
+  select option{background:var(--navy-l);color:var(--white);}
+
+  .btn{width:100%;padding:13px;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .15s;}
+  .btn-primary{background:linear-gradient(135deg,var(--crimson-d),var(--crimson-l));color:var(--white);}
+  .btn-primary:hover{opacity:.9;transform:translateY(-1px);}
+
+  /* ── TABLE ── */
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;}
+  th{text-align:left;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;
+    padding:0 12px 12px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+  td{padding:12px 12px 12px 0;font-size:.87rem;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600;}
+  .badge-blood{background:rgba(192,57,43,.2);color:#FF6B6B;border:1px solid rgba(192,57,43,.3);}
+  .badge-exp{background:rgba(243,156,18,.15);color:var(--gold);border:1px solid rgba(243,156,18,.25);}
+  .badge-ok{background:rgba(39,174,96,.12);color:#2ECC71;border:1px solid rgba(39,174,96,.25);}
+
+  /* ── TOAST ── */
+  .toast{position:fixed;bottom:30px;right:30px;padding:14px 22px;border-radius:10px;font-size:.9rem;font-weight:500;
+    box-shadow:0 4px 20px rgba(0,0,0,.3);transform:translateY(80px);opacity:0;transition:all .3s;z-index:999;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.success{background:var(--green);color:#fff;}
+  .toast.error{background:var(--crimson);color:#fff;}
+  .loading{color:var(--muted);font-size:.85rem;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><div class="logo-dot"></div>LifeLink</div>
+  <div class="nav-links">
+    <a href="index.html">Dashboard</a>
+    <a href="register.html">Register</a>
+    <a href="inventory.html" class="active">Inventory</a>
+    <a href="request.html">Requests</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="page-header">
+    <h1>Blood Inventory</h1>
+    <p>Track available blood units across all facilities</p>
+  </div>
+
+  <!-- BLOOD TYPE OVERVIEW -->
+  <div class="blood-grid" id="bloodGrid">
+    <div class="loading" style="grid-column:1/-1">Loading inventory…</div>
+  </div>
+
+  <div class="layout">
+
+    <!-- ADD BLOOD FORM -->
+    <div class="panel">
+      <div class="panel-title">➕ Add Blood Stock</div>
+
+      <div class="form-group">
+        <label>Blood Group *</label>
+        <select id="fBloodGroup">
+          <option value="">— Select —</option>
+          <option>A+</option><option>A-</option>
+          <option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option>
+          <option>O+</option><option>O-</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Units *</label>
+        <input type="number" id="fUnits" placeholder="e.g. 10" min="1">
+      </div>
+      <div class="form-group">
+        <label>Facility</label>
+        <select id="fFacility">
+          <option value="">— Select Facility —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Expiry Date</label>
+        <input type="date" id="fExpiry">
+      </div>
+
+      <button class="btn btn-primary" onclick="addBlood()">Add to Inventory</button>
+    </div>
+
+    <!-- DETAILED TABLE -->
+    <div class="panel">
+      <div class="panel-title">📋 All Stock Records</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Blood</th>
+              <th>Units</th>
+              <th>Facility</th>
+              <th>Expiry</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="invTableBody">
+            <tr><td colspan="5" class="loading">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function stockClass(units) {
+  if (units === 0)  return 'stock-none';
+  if (units < 5)    return 'stock-low';
+  if (units < 15)   return 'stock-med';
+  return 'stock-high';
+}
+function stockLabel(units) {
+  if (units === 0)  return 'Out of Stock';
+  if (units < 5)    return 'Critical Low';
+  if (units < 15)   return 'Moderate';
+  return 'Well Stocked';
+}
+
+async function loadSummary() {
+  try {
+    const r = await fetch(`${API}/inventory/summary`);
+    const rows = await r.json();
+    const all = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+    const map = {};
+    rows.forEach(x => map[x.blood_group] = x.total_units);
+    const max = Math.max(...Object.values(map), 1);
+
+    document.getElementById('bloodGrid').innerHTML = all.map(bg => {
+      const units = map[bg] || 0;
+      const pct   = Math.round(units / max * 100);
+      const sc    = stockClass(units);
+      return `
+        <div class="blood-card">
+          <div class="blood-type">${bg}</div>
+          <div class="blood-units">${units} units available</div>
+          <div class="blood-bar"><div class="blood-bar-fill" style="width:${pct}%"></div></div>
+          <div class="stock-label ${sc}">${stockLabel(units)}</div>
+        </div>
+      `;
+    }).join('');
+  } catch(e) {
+    document.getElementById('bloodGrid').innerHTML = '<p style="color:#E74C3C;grid-column:1/-1">⚠️ Backend offline</p>';
+  }
+}
+
+async function loadTable() {
+  try {
+    const r = await fetch(`${API}/inventory`);
+    const rows = await r.json();
+    const tbody = document.getElementById('invTableBody');
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" class="loading">No records yet</td></tr>'; return; }
+
+    const today = new Date();
+    tbody.innerHTML = rows.map(row => {
+      let expStatus = '', expClass = '';
+      if (row.expiry_date) {
+        const diff = (new Date(row.expiry_date) - today) / 86400000;
+        if (diff < 0)  { expStatus = 'Expired';   expClass = 'badge-blood'; }
+        else if (diff < 14) { expStatus = 'Expiring'; expClass = 'badge-exp'; }
+        else           { expStatus = 'Good';       expClass = 'badge-ok'; }
+      }
+      return `
+        <tr>
+          <td><span class="badge badge-blood">${row.blood_group}</span></td>
+          <td><strong>${row.units}</strong></td>
+          <td>${row.facility_name || '<span style="color:var(--muted)">Unknown</span>'}</td>
+          <td>${row.expiry_date || '—'}</td>
+          <td>${expStatus ? `<span class="badge ${expClass}">${expStatus}</span>` : '—'}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function loadFacilities() {
+  try {
+    const r = await fetch(`${API}/facilities`);
+    const facs = await r.json();
+    const sel = document.getElementById('fFacility');
+    facs.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = `${f.name} — ${f.city}`;
+      sel.appendChild(opt);
+    });
+  } catch(e) {}
+}
+
+async function addBlood() {
+  const blood = document.getElementById('fBloodGroup').value;
+  const units = parseInt(document.getElementById('fUnits').value);
+  const facId = document.getElementById('fFacility').value;
+  const expiry= document.getElementById('fExpiry').value;
+
+  if (!blood) return showToast('Select a blood group', 'error');
+  if (!units || units < 1) return showToast('Enter valid units (≥1)', 'error');
+
+  try {
+    const res = await fetch(`${API}/add-blood`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ blood_group: blood, units, facility_id: facId || null, expiry_date: expiry || null })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showToast(`✅ Added ${units} units of ${blood}`);
+    document.getElementById('fBloodGroup').value = '';
+    document.getElementById('fUnits').value = '';
+    document.getElementById('fExpiry').value = '';
+    loadSummary();
+    loadTable();
+  } catch(e) {
+    showToast('❌ ' + (e.message || 'Failed'), 'error');
+  }
+}
+
+loadSummary();
+loadTable();
+loadFacilities();
+</script>
+</body>
+</html>

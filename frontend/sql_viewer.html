@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SQL Viewer — LifeLink DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0a0e1a;
+    --panel:    #0f1629;
+    --panel2:   #141d35;
+    --border:   rgba(255,255,255,.08);
+    --border2:  rgba(99,179,237,.25);
+    --crimson:  #e53e3e;
+    --blue:     #63b3ed;
+    --green:    #68d391;
+    --yellow:   #f6e05e;
+    --purple:   #b794f4;
+    --orange:   #f6ad55;
+    --muted:    #718096;
+    --white:    #e2e8f0;
+    --radius:   10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+  }
+
+  /* ── NAV ── */
+  nav {
+    background: rgba(10,14,26,.97);
+    border-bottom: 1px solid rgba(99,179,237,.15);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px; position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+  .logo-dot { width: 9px; height: 9px; background: var(--crimson); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.5);opacity:.6;} }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-links a { color: rgba(255,255,255,.6); text-decoration: none; padding: 7px 14px; border-radius: 7px; font-size: .85rem; font-weight: 500; transition: all .2s; }
+  .nav-links a:hover { background: rgba(99,179,237,.1); color: var(--white); }
+  .nav-links a.active { background: rgba(229,62,62,.15); color: #FC8181; }
+  .nav-badge { background: rgba(99,179,237,.2); color: var(--blue); font-size: .72rem; padding: 3px 8px; border-radius: 10px; font-weight: 600; border: 1px solid rgba(99,179,237,.3); }
+
+  /* ── LAYOUT ── */
+  .page { display: flex; height: calc(100vh - 60px); overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 260px; flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 20px 0;
+  }
+  .sidebar-section-title {
+    font-size: .7rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .1em;
+    padding: 0 16px; margin-bottom: 8px;
+  }
+  .table-btn {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 10px 16px;
+    background: none; border: none; color: var(--white);
+    font-family: 'JetBrains Mono', monospace; font-size: .82rem;
+    cursor: pointer; text-align: left;
+    transition: background .15s;
+    border-left: 2px solid transparent;
+  }
+  .table-btn:hover { background: rgba(99,179,237,.08); }
+  .table-btn.active { background: rgba(99,179,237,.12); border-left-color: var(--blue); color: var(--blue); }
+  .table-icon { font-size: .95rem; }
+  .table-count {
+    margin-left: auto; font-size: .7rem;
+    background: rgba(255,255,255,.07); border-radius: 10px;
+    padding: 2px 7px; color: var(--muted);
+  }
+
+  .sidebar-divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  .sidebar-action {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 10px 16px;
+    background: none; border: none; color: rgba(255,255,255,.65);
+    font-family: 'DM Sans', sans-serif; font-size: .85rem;
+    cursor: pointer; text-align: left; transition: all .15s;
+  }
+  .sidebar-action:hover { background: rgba(255,255,255,.05); color: var(--white); }
+
+  /* ── MAIN CONTENT ── */
+  .main { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+  /* ── SECTION HEADERS ── */
+  .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; }
+  .section-sub { font-size: .82rem; color: var(--muted); }
+  .row-count-badge {
+    background: rgba(104,211,145,.12); color: var(--green);
+    border: 1px solid rgba(104,211,145,.25);
+    font-size: .75rem; padding: 3px 10px; border-radius: 20px; font-weight: 600;
+  }
+
+  /* ── TABS ── */
+  .tab-row { display: flex; gap: 4px; margin-bottom: 20px; }
+  .tab { padding: 8px 18px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: .85rem; cursor: pointer; transition: all .2s; }
+  .tab:hover { border-color: var(--blue); color: var(--white); }
+  .tab.active { background: rgba(99,179,237,.15); border-color: var(--blue); color: var(--blue); }
+
+  /* ── DATA TABLE ── */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 24px; }
+  table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: .8rem; }
+  thead { background: var(--panel2); position: sticky; top: 0; }
+  thead th {
+    padding: 11px 14px; text-align: left;
+    color: var(--blue); font-weight: 600; font-size: .72rem;
+    text-transform: uppercase; letter-spacing: .06em;
+    border-bottom: 1px solid var(--border2);
+    white-space: nowrap;
+  }
+  thead th .pk-icon { color: var(--yellow); margin-left: 4px; font-size: .7rem; }
+  thead th .fk-icon { color: var(--orange); margin-left: 4px; font-size: .7rem; }
+  tbody tr { border-bottom: 1px solid rgba(255,255,255,.04); transition: background .1s; }
+  tbody tr:hover { background: rgba(99,179,237,.05); }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 10px 14px; white-space: nowrap; color: var(--white); }
+  td.null { color: var(--muted); font-style: italic; }
+  td.num  { color: var(--yellow); }
+  td.str  { color: var(--green); }
+  td.id   { color: var(--orange); font-weight: 600; }
+  td .role-d { color: #68D391; } td .role-r { color: #63B3ED; } td .role-a { color: #B794F4; }
+  td .urg-c  { color: #FC8181; } td .urg-u  { color: #F6AD55; } td .urg-n  { color: #68D391; }
+  td .st-o   { color: #F6AD55; } td .st-p   { color: #68D391; }
+  .blood-chip { background: rgba(229,62,62,.15); color: #FC8181; padding: 2px 8px; border-radius: 10px; font-size: .75rem; border: 1px solid rgba(229,62,62,.25); }
+
+  /* ── SCHEMA BLOCK ── */
+  .schema-box {
+    background: var(--panel2); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 20px 24px;
+    font-family: 'JetBrains Mono', monospace; font-size: .82rem;
+    line-height: 1.85; overflow-x: auto; margin-bottom: 20px;
+    position: relative;
+  }
+  .schema-keyword { color: var(--purple); font-weight: 600; }
+  .schema-table   { color: var(--yellow); font-weight: 600; }
+  .schema-col     { color: var(--blue); }
+  .schema-type    { color: var(--orange); }
+  .schema-constraint { color: var(--green); }
+  .schema-comment { color: var(--muted); }
+  .copy-btn {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(255,255,255,.07); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 12px; color: var(--muted);
+    font-size: .75rem; cursor: pointer; transition: all .2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .copy-btn:hover { background: rgba(99,179,237,.15); color: var(--blue); }
+
+  /* ── FK MAP ── */
+  .fk-table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-bottom: 20px; }
+  .fk-table th { text-align: left; padding: 8px 12px; font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); }
+  .fk-table td { padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .fk-col  { color: var(--blue); font-family: 'JetBrains Mono', monospace; }
+  .fk-ref  { color: var(--orange); font-family: 'JetBrains Mono', monospace; }
+  .fk-arrow { color: var(--muted); padding: 0 6px; }
+
+  /* ── QUERY RUNNER ── */
+  .query-section { margin-top: 10px; }
+  .query-label { font-size: .82rem; color: var(--muted); font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .query-textarea {
+    width: 100%; min-height: 110px;
+    background: var(--panel2); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 14px 16px;
+    color: var(--green); font-family: 'JetBrains Mono', monospace;
+    font-size: .88rem; line-height: 1.7; resize: vertical; outline: none;
+    transition: border-color .2s;
+  }
+  .query-textarea:focus { border-color: var(--blue); }
+  .query-controls { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .btn-run {
+    background: linear-gradient(135deg, #1a4a7a, var(--blue));
+    border: none; border-radius: 8px; padding: 10px 24px;
+    color: #fff; font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700;
+    cursor: pointer; transition: opacity .2s, transform .15s;
+  }
+  .btn-run:hover { opacity: .9; transform: translateY(-1px); }
+  .preset-label { font-size: .8rem; color: var(--muted); }
+  .preset-btn {
+    background: rgba(255,255,255,.05); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px; color: rgba(255,255,255,.7);
+    font-family: 'JetBrains Mono', monospace; font-size: .75rem;
+    cursor: pointer; transition: all .2s; white-space: nowrap;
+  }
+  .preset-btn:hover { background: rgba(99,179,237,.1); border-color: var(--blue); color: var(--blue); }
+  .query-result { margin-top: 16px; }
+  .result-meta { font-size: .78rem; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+  .result-ok   { color: var(--green); } .result-err { color: var(--crimson); }
+  .error-box   { background: rgba(229,62,62,.1); border: 1px solid rgba(229,62,62,.3); border-radius: 8px; padding: 14px 16px; color: #FC8181; font-family: 'JetBrains Mono', monospace; font-size: .82rem; }
+
+  /* ── OVERVIEW CARDS ── */
+  .overview-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); gap: 14px; margin-bottom: 28px; }
+  .ov-card { background: var(--panel2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; cursor: pointer; transition: all .2s; }
+  .ov-card:hover { border-color: var(--blue); transform: translateY(-2px); }
+  .ov-card-name { font-family: 'JetBrains Mono', monospace; font-size: .85rem; color: var(--yellow); font-weight: 600; margin-bottom: 6px; }
+  .ov-card-rows { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; color: var(--blue); }
+  .ov-card-label { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+  .ov-card-cols  { font-size: .75rem; color: var(--muted); margin-top: 8px; font-family: 'JetBrains Mono', monospace; line-height: 1.6; }
+
+  /* ── ER DIAGRAM ── */
+  .er-section { background: var(--panel2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; overflow-x: auto; }
+  .er-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 18px; color: var(--blue); }
+  .er-grid { display: flex; gap: 16px; flex-wrap: wrap; }
+  .er-table { background: rgba(0,0,0,.3); border: 1px solid var(--border2); border-radius: 8px; min-width: 175px; overflow: hidden; }
+  .er-table-head { background: rgba(99,179,237,.15); padding: 9px 14px; font-family: 'JetBrains Mono', monospace; font-size: .82rem; color: var(--yellow); font-weight: 600; border-bottom: 1px solid var(--border2); }
+  .er-table-col { padding: 5px 14px; font-family: 'JetBrains Mono', monospace; font-size: .75rem; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .er-table-col:last-child { border-bottom: none; }
+  .col-pk   { color: var(--yellow); } .col-fk   { color: var(--orange); }
+  .col-name { color: var(--blue); } .col-type { color: var(--muted); }
+  .col-tag  { font-size: .65rem; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
+  .tag-pk   { background: rgba(246,224,94,.15); color: var(--yellow); }
+  .tag-fk   { background: rgba(246,173,85,.15); color: var(--orange); }
+  .tag-nn   { background: rgba(104,211,145,.1); color: var(--green); }
+
+  .loading { color: var(--muted); font-size: .85rem; font-style: italic; }
+  .empty   { text-align: center; padding: 40px; color: var(--muted); font-size: .9rem; }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px; font-size: .85rem; font-weight: 500; box-shadow: 0 4px 20px rgba(0,0,0,.4); transform: translateY(60px); opacity: 0; transition: all .3s; z-index: 999; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: #276749; color: #fff; }
+  .toast.error   { background: var(--crimson); color: #fff; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><div class="logo-dot"></div>LifeLink <span style="color:var(--muted);font-weight:400;font-size:.85rem;font-family:'DM Sans',sans-serif;margin-left:6px">/ SQL Viewer</span></div>
+  <div class="nav-links">
+    <a href="index.html">Dashboard</a>
+    <a href="register.html">Register</a>
+    <a href="inventory.html">Inventory</a>
+    <a href="request.html">Requests</a>
+    <a href="sql_viewer.html" class="active">SQL Viewer</a>
+    <span class="nav-badge">DBMS Project</span>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section-title">Tables</div>
+    <div id="sidebarTables"><p class="loading" style="padding:12px 16px">Loading…</p></div>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-title">Views</div>
+
+    <button class="sidebar-action" onclick="showView('overview')">📊 Database Overview</button>
+    <button class="sidebar-action" onclick="showView('schema')">🏗️ Schema / DDL</button>
+    <button class="sidebar-action" onclick="showView('er')">🔗 ER Diagram</button>
+    <button class="sidebar-action" onclick="showView('query')">▶️ Query Runner</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="mainContent">
+    <p class="loading">Loading database…</p>
+  </div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+let allTables = [];
+let currentTable = null;
+
+/* ── UTILITY ── */
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function escHtml(v) {
+  if (v === null || v === undefined) return '<span class="null">NULL</span>';
+  return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ── CELL FORMATTING ── */
+function fmtCell(col, val) {
+  if (val === null || val === undefined) return '<span class="null">NULL</span>';
+  const c = col.toLowerCase();
+  if (c === 'id' || c.endsWith('_id')) return `<span class="id">${val}</span>`;
+  if (c === 'blood_group') return `<span class="blood-chip">${val}</span>`;
+  if (c === 'role') {
+    const cls = val==='donor'?'role-d':val==='recipient'?'role-r':'role-a';
+    return `<span class="${cls}">${val}</span>`;
+  }
+  if (c === 'urgency') {
+    const cls = val==='critical'?'urg-c':val==='urgent'?'urg-u':'urg-n';
+    return `<span class="${cls}">${val}</span>`;
+  }
+  if (c === 'status') {
+    const cls = val==='open'?'st-o':val==='pledged'?'st-p':'';
+    return cls ? `<span class="${cls}">${val}</span>` : escHtml(val);
+  }
+  if (typeof val === 'number') return `<span class="num">${val}</span>`;
+  return `<span class="str">${escHtml(val)}</span>`;
+}
+
+/* ── SCHEMA SYNTAX HIGHLIGHT ── */
+function highlightSQL(sql) {
+  const kw = ['CREATE','TABLE','PRIMARY','KEY','FOREIGN','REFERENCES','NOT','NULL','DEFAULT','CHECK','ON','DELETE','SET','UNIQUE','INTEGER','TEXT','AUTOINCREMENT'];
+  let h = escHtml(sql);
+  kw.forEach(k => { h = h.replace(new RegExp(`\\b${k}\\b`,'g'), `<span class="schema-keyword">${k}</span>`); });
+  h = h.replace(/\b([A-Z][a-z_]+[A-Za-z_]*)\b(?=\s*\()/g, '<span class="schema-table">$1</span>');
+  return h;
+}
+
+/* ── LOAD SIDEBAR ── */
+async function init() {
+  try {
+    const r = await fetch(`${API}/sql/tables`);
+    allTables = await r.json();
+    const icons = { Users:'👤', Facilities:'🏥', Blood_Inventory:'🩸', Organ_Pledges:'🫀', Requests:'📋' };
+    document.getElementById('sidebarTables').innerHTML = allTables.map(t => `
+      <button class="table-btn" onclick="showTable('${t.name}')">
+        <span class="table-icon">${icons[t.name]||'🗄️'}</span>
+        ${t.name}
+        <span class="table-count">${t.rows}</span>
+      </button>
+    `).join('');
+    showView('overview');
+  } catch(e) {
+    document.getElementById('sidebarTables').innerHTML = '<p style="color:#FC8181;padding:12px 16px;font-size:.8rem">⚠️ Backend offline<br>Start Flask server</p>';
+    document.getElementById('mainContent').innerHTML = `
+      <div style="text-align:center;padding:80px 40px">
+        <div style="font-size:3rem;margin-bottom:16px">⚠️</div>
+        <h2 style="font-family:\'Syne\',sans-serif;margin-bottom:10px">Backend Offline</h2>
+        <p style="color:var(--muted)">Run: <code style="color:var(--green);font-family:\'JetBrains Mono\',monospace">cd backend && python app.py</code></p>
+      </div>`;
+  }
+}
+
+/* ── SET ACTIVE SIDEBAR BTN ── */
+function setActive(el) {
+  document.querySelectorAll('.table-btn,.sidebar-action').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ── VIEW: OVERVIEW ── */
+function showView(view) {
+  document.querySelectorAll('.table-btn').forEach(b => b.classList.remove('active'));
+  const main = document.getElementById('mainContent');
+
+  if (view === 'overview') {
+    const icons = { Users:'👤', Facilities:'🏥', Blood_Inventory:'🩸', Organ_Pledges:'🫀', Requests:'📋' };
+    main.innerHTML = `
+      <div class="section-header"><div class="section-title">📊 Database Overview</div></div>
+      <div class="overview-grid">
+        ${allTables.map(t => `
+          <div class="ov-card" onclick="showTable('${t.name}')">
+            <div class="ov-card-name">${icons[t.name]||''} ${t.name}</div>
+            <div class="ov-card-rows">${t.rows}</div>
+            <div class="ov-card-label">rows</div>
+            <div class="ov-card-cols">${t.columns.slice(0,5).map(c=>`${c.name}:${c.type}`).join('<br>')}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:16px;color:var(--blue)">🔗 Foreign Key Relationships</div>
+        <table class="fk-table">
+          <thead><tr><th>Table</th><th>Column</th><th></th><th>References</th></tr></thead>
+          <tbody>
+            ${allTables.flatMap(t => t.foreign_keys.map(fk => `
+              <tr>
+                <td style="color:var(--yellow);font-family:'JetBrains Mono',monospace">${t.name}</td>
+                <td class="fk-col">${fk.from}</td>
+                <td class="fk-arrow">→</td>
+                <td class="fk-ref">${fk.table}(${fk.to}) <span style="color:var(--muted);font-size:.75rem">ON DELETE ${fk.on_delete}</span></td>
+              </tr>
+            `)).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+  } else if (view === 'schema') {
+    main.innerHTML = `
+      <div class="section-header"><div class="section-title">🏗️ CREATE TABLE Statements</div></div>
+      ${allTables.map(t => `
+        <div style="margin-bottom:28px">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--yellow);font-weight:600;margin-bottom:10px">${t.name} <span style="color:var(--muted);font-weight:400">(${t.rows} rows, ${t.columns.length} columns)</span></div>
+          <div class="schema-box">
+            <button class="copy-btn" onclick="copyText(\`${t.schema.replace(/`/g,'\\`')}\`)">Copy</button>
+            <pre style="white-space:pre-wrap;word-break:break-word">${highlightSQL(t.schema)}</pre>
+          </div>
+          ${t.columns.filter(c=>c.pk).length ? `<div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">🔑 Primary Key: <span style="color:var(--yellow);font-family:'JetBrains Mono',monospace">${t.columns.filter(c=>c.pk).map(c=>c.name).join(', ')}</span></div>` : ''}
+          ${t.foreign_keys.length ? `<div style="font-size:.78rem;color:var(--muted)">🔗 Foreign Keys: ${t.foreign_keys.map(fk=>`<span style="color:var(--orange);font-family:'JetBrains Mono',monospace">${fk.from} → ${fk.table}(${fk.to})</span>`).join(' · ')}</div>` : ''}
+        </div>
+      `).join('')}
+    `;
+
+  } else if (view === 'er') {
+    const icons = { Users:'👤', Facilities:'🏥', Blood_Inventory:'🩸', Organ_Pledges:'🫀', Requests:'📋' };
+    main.innerHTML = `
+      <div class="section-header"><div class="section-title">🔗 Entity Relationship Diagram</div></div>
+      <div class="er-section">
+        <div class="er-title">LifeLink Database — 5 Tables, 4 Foreign Keys</div>
+        <div class="er-grid">
+          ${allTables.map(t => `
+            <div class="er-table">
+              <div class="er-table-head">${icons[t.name]||'🗄️'} ${t.name}</div>
+              ${t.columns.map(col => {
+                const isPK = col.pk;
+                const isFK = t.foreign_keys.some(fk => fk.from === col.name);
+                const isNN = col.notnull;
+                const tags = [];
+                if (isPK) tags.push('<span class="col-tag tag-pk">PK</span>');
+                if (isFK) tags.push('<span class="col-tag tag-fk">FK</span>');
+                if (isNN && !isPK) tags.push('<span class="col-tag tag-nn">NN</span>');
+                return `<div class="er-table-col">
+                  <span class="${isPK?'col-pk':isFK?'col-fk':'col-name'}">${col.name}</span>
+                  <span class="col-type">${col.type}</span>
+                  ${tags.join('')}
+                </div>`;
+              }).join('')}
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:20px;flex-wrap:wrap;font-size:.78rem">
+          <span><span class="col-tag tag-pk" style="font-size:.72rem">PK</span> Primary Key</span>
+          <span><span class="col-tag tag-fk" style="font-size:.72rem">FK</span> Foreign Key</span>
+          <span><span class="col-tag tag-nn" style="font-size:.72rem">NN</span> NOT NULL</span>
+          <span style="color:var(--muted)">Relationships: Users ←→ Organ_Pledges · Users ←→ Requests · Facilities ←→ Blood_Inventory</span>
+        </div>
+      </div>
+    `;
+
+  } else if (view === 'query') {
+    const presets = [
+      { label: 'All donors', q: "SELECT id, name, blood_group, city, age FROM Users WHERE role='donor'" },
+      { label: 'Blood inventory', q: "SELECT bi.blood_group, SUM(bi.units) total, f.name facility\nFROM Blood_Inventory bi\nLEFT JOIN Facilities f ON bi.facility_id=f.id\nGROUP BY bi.blood_group" },
+      { label: 'Open requests + recipient', q: "SELECT r.id, u.name recipient, r.request_type, r.blood_group, r.organ_type, r.urgency, r.status\nFROM Requests r\nJOIN Users u ON r.recipient_id=u.id\nWHERE r.status='open'" },
+      { label: 'Organ pledges + donor', q: "SELECT op.organ_type, op.status, u.name donor, u.blood_group\nFROM Organ_Pledges op\nJOIN Users u ON op.donor_id=u.id" },
+      { label: 'Blood compatibility (O- donors)', q: "SELECT name, blood_group, city, phone FROM Users WHERE role='donor' AND blood_group='O-'" },
+      { label: 'Count by blood group', q: "SELECT blood_group, COUNT(*) total FROM Users GROUP BY blood_group ORDER BY total DESC" },
+    ];
+    main.innerHTML = `
+      <div class="section-header"><div class="section-title">▶️ Live SQL Query Runner</div></div>
+      <div class="query-section">
+        <div class="query-label">
+          <span style="color:var(--green)">●</span> SELECT-only • Read-safe • Live against SQLite
+        </div>
+        <textarea class="query-textarea" id="queryInput" spellcheck="false" placeholder="SELECT * FROM Users WHERE role = 'donor'"></textarea>
+        <div class="query-controls">
+          <button class="btn-run" onclick="runQuery()">▶ Run Query</button>
+          <span class="preset-label">Presets:</span>
+          ${presets.map(p => `<button class="preset-btn" onclick="setPreset(${JSON.stringify(p.q)})">${p.label}</button>`).join('')}
+        </div>
+        <div class="query-result" id="queryResult"></div>
+      </div>
+    `;
+  }
+}
+
+/* ── SHOW TABLE DATA ── */
+async function showTable(name) {
+  currentTable = name;
+  document.querySelectorAll('.table-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim().startsWith(name.split('_').join(' ').substring(0,4)) || b.textContent.includes(name));
+  });
+
+  const main = document.getElementById('mainContent');
+  main.innerHTML = '<p class="loading">Loading table data…</p>';
+
+  try {
+    const [tRes, dRes] = await Promise.all([
+      fetch(`${API}/sql/tables`),
+      fetch(`${API}/sql/table/${name}`)
+    ]);
+    const tables  = await tRes.json();
+    const data    = await dRes.json();
+    const tMeta   = tables.find(t => t.name === name);
+    const rows    = data.rows || [];
+    const cols    = rows.length ? Object.keys(rows[0]) : (tMeta ? tMeta.columns.map(c=>c.name) : []);
+    const pkCols  = tMeta ? tMeta.columns.filter(c=>c.pk).map(c=>c.name) : [];
+    const fkCols  = tMeta ? tMeta.foreign_keys.map(fk=>fk.from) : [];
+
+    main.innerHTML = `
+      <div class="section-header">
+        <div class="section-title">${name}</div>
+        <span class="row-count-badge">${rows.length} rows</span>
+        <span style="color:var(--muted);font-size:.8rem">${cols.length} columns</span>
+      </div>
+
+      <div class="tab-row">
+        <button class="tab active" onclick="switchSubTab('data',this)">📋 Data</button>
+        <button class="tab" onclick="switchSubTab('schema',this,'${name}')">🏗️ Schema</button>
+        ${tMeta && tMeta.foreign_keys.length ? `<button class="tab" onclick="switchSubTab('fk',this,'${name}')">🔗 Foreign Keys</button>` : ''}
+      </div>
+
+      <div id="subData">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                ${cols.map(c => {
+                  const isPK = pkCols.includes(c);
+                  const isFK = fkCols.includes(c);
+                  return `<th>${c}${isPK?'<span class="pk-icon" title="Primary Key">🔑</span>':''}${isFK?'<span class="fk-icon" title="Foreign Key">🔗</span>':''}</th>`;
+                }).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.length ? rows.map(row =>
+                `<tr>${cols.map(c => `<td>${fmtCell(c, row[c])}</td>`).join('')}</tr>`
+              ).join('') : `<tr><td colspan="${cols.length}" class="empty">No data in this table</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="subSchema" style="display:none">
+        <div class="schema-box">
+          <button class="copy-btn" onclick="copyText(\`${(tMeta?.schema||'').replace(/`/g,'\\`')}\`)">Copy DDL</button>
+          <pre style="white-space:pre-wrap">${highlightSQL(tMeta?.schema||'')}</pre>
+        </div>
+        <div style="margin-top:16px">
+          <table class="fk-table">
+            <thead><tr><th>Column</th><th>Type</th><th>PK</th><th>NOT NULL</th><th>Default</th></tr></thead>
+            <tbody>
+              ${(tMeta?.columns||[]).map(c=>`
+                <tr>
+                  <td class="fk-col">${c.name}</td>
+                  <td style="color:var(--orange);font-family:'JetBrains Mono',monospace">${c.type}</td>
+                  <td>${c.pk?'<span style="color:var(--yellow)">✓</span>':'—'}</td>
+                  <td>${c.notnull?'<span style="color:var(--green)">✓</span>':'—'}</td>
+                  <td style="color:var(--muted);font-family:'JetBrains Mono',monospace">${c.dflt_value||'—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="subFk" style="display:none">
+        <table class="fk-table">
+          <thead><tr><th>Column</th><th></th><th>References Table</th><th>References Column</th><th>On Delete</th></tr></thead>
+          <tbody>
+            ${(tMeta?.foreign_keys||[]).map(fk=>`
+              <tr>
+                <td class="fk-col">${fk.from}</td>
+                <td class="fk-arrow">→</td>
+                <td class="fk-ref">${fk.table}</td>
+                <td class="fk-ref">${fk.to}</td>
+                <td style="color:var(--muted)">${fk.on_delete}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch(e) {
+    main.innerHTML = `<p style="color:var(--crimson)">Error loading ${name}: ${e.message}</p>`;
+  }
+}
+
+function switchSubTab(tab, btn, name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('subData').style.display   = tab==='data'   ? 'block' : 'none';
+  document.getElementById('subSchema').style.display = tab==='schema' ? 'block' : 'none';
+  if (document.getElementById('subFk'))
+    document.getElementById('subFk').style.display   = tab==='fk'     ? 'block' : 'none';
+}
+
+/* ── QUERY RUNNER ── */
+function setPreset(q) {
+  document.getElementById('queryInput').value = q;
+}
+
+async function runQuery() {
+  const q   = document.getElementById('queryInput').value.trim();
+  const res = document.getElementById('queryResult');
+  if (!q) return;
+  res.innerHTML = '<p class="loading">Running…</p>';
+  try {
+    const r    = await fetch(`${API}/sql/query`, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({query: q})
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+
+    const { columns, rows, count } = data;
+    res.innerHTML = `
+      <div class="result-meta">
+        <span class="result-ok">✓ ${count} row${count!==1?'s':''} returned</span>
+        <span style="color:var(--muted)">•</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--muted)">${q.substring(0,80)}${q.length>80?'…':''}</span>
+      </div>
+      ${count===0 ? '<div class="empty">No rows returned</div>' : `
+      <div class="table-wrap">
+        <table>
+          <thead><tr>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${rows.map(row=>`<tr>${columns.map(c=>`<td>${fmtCell(c,row[c])}</td>`).join('')}</tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`}
+    `;
+  } catch(e) {
+    res.innerHTML = `<div class="error-box">❌ ${e.message}</div>`;
+  }
+}
+
+/* ── COPY ── */
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!'));
+}
+
+/* ── KEYBOARD SHORTCUT: Ctrl+Enter to run query ── */
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.key==='Enter') {
+    const qi = document.getElementById('queryInput');
+    if (qi && document.activeElement === qi) runQuery();
+  }
+});
+
+init();
+</script>
+</body>
+</html>

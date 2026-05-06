@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Requests — LifeLink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --crimson:#C0392B; --crimson-l:#E74C3C; --crimson-d:#922B21;
+    --navy:#0D1B2A; --navy-l:#1A2E45; --navy-ll:#243652;
+    --muted:#7F8C8D; --white:#FFFFFF;
+    --green:#27AE60; --gold:#F39C12; --blue:#2980B9;
+    --radius:12px; --shadow:0 4px 24px rgba(0,0,0,.2);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--white);min-height:100vh;}
+
+  nav{background:rgba(13,27,42,.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(192,57,43,.3);
+    padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:68px;position:sticky;top:0;z-index:100;}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;display:flex;align-items:center;gap:10px;}
+  .logo-dot{width:10px;height:10px;background:var(--crimson);border-radius:50%;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.5);opacity:.6;}}
+  .nav-links{display:flex;gap:6px;}
+  .nav-links a{color:rgba(255,255,255,.7);text-decoration:none;padding:8px 16px;border-radius:8px;font-size:.9rem;font-weight:500;transition:all .2s;}
+  .nav-links a:hover,.nav-links a.active{background:rgba(192,57,43,.2);color:var(--white);}
+  .nav-links a.active{color:#FF6B6B;}
+
+  .page-wrap{max-width:1200px;margin:0 auto;padding:50px 40px;}
+  @media(max-width:768px){.page-wrap{padding:30px 20px;}nav{padding:0 20px;}.top-grid,.mid-grid{grid-template-columns:1fr !important;}}
+
+  .page-header{margin-bottom:36px;}
+  .page-header h1{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;}
+  .page-header p{color:var(--muted);margin-top:8px;}
+
+  /* TABS */
+  .tabs{display:flex;gap:4px;background:var(--navy-l);border-radius:10px;padding:4px;width:fit-content;margin-bottom:30px;}
+  .tab-btn{padding:9px 22px;border:none;border-radius:8px;background:transparent;
+    color:rgba(255,255,255,.6);font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;transition:all .2s;}
+  .tab-btn.active{background:var(--crimson);color:#fff;}
+
+  /* GRID LAYOUTS */
+  .top-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:24px;margin-bottom:24px;}
+  .mid-grid{display:grid;grid-template-columns:1fr;gap:24px;}
+
+  /* PANEL */
+  .panel{background:var(--navy-l);border:1px solid rgba(255,255,255,.07);border-radius:var(--radius);padding:28px;}
+  .panel-title{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+  .panel-title::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.08);}
+
+  /* FORM */
+  .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  label{font-size:.82rem;color:var(--muted);font-weight:500;}
+  input,select,textarea{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+    border-radius:8px;color:var(--white);padding:11px 14px;font-size:.9rem;
+    font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;}
+  input:focus,select:focus,textarea:focus{border-color:var(--crimson);}
+  select option{background:var(--navy-l);color:var(--white);}
+
+  .type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+  .type-radio{display:none;}
+  .type-label{display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:13px 10px;border:1px solid rgba(255,255,255,.1);border-radius:10px;
+    cursor:pointer;transition:all .2s;font-size:.9rem;font-weight:500;}
+  .type-radio:checked+.type-label{border-color:var(--crimson);background:rgba(192,57,43,.15);}
+  .type-label:hover{border-color:rgba(192,57,43,.35);}
+
+  .urgency-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .urg-radio{display:none;}
+  .urg-label{padding:7px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.1);
+    font-size:.82rem;cursor:pointer;transition:all .2s;}
+  .urg-radio[value="normal"]:checked+.urg-label{background:rgba(39,174,96,.2);border-color:var(--green);color:#2ECC71;}
+  .urg-radio[value="urgent"]:checked+.urg-label{background:rgba(243,156,18,.2);border-color:var(--gold);color:var(--gold);}
+  .urg-radio[value="critical"]:checked+.urg-label{background:rgba(192,57,43,.2);border-color:var(--crimson);color:#FF6B6B;}
+
+  .btn{width:100%;padding:13px;border:none;border-radius:10px;font-family:'Syne',sans-serif;
+    font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .15s;}
+  .btn-primary{background:linear-gradient(135deg,var(--crimson-d),var(--crimson-l));color:#fff;}
+  .btn-primary:hover{opacity:.9;transform:translateY(-1px);}
+  .btn-match{background:linear-gradient(135deg,#1a6b9a,var(--blue));color:#fff;margin-top:10px;}
+  .btn-match:hover{opacity:.9;transform:translateY(-1px);}
+
+  /* REQUESTS LIST */
+  .req-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    border-radius:10px;padding:16px 18px;margin-bottom:10px;display:flex;align-items:center;gap:16px;
+    transition:border-color .2s;}
+  .req-card:hover{border-color:rgba(192,57,43,.25);}
+  .req-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;}
+  .req-icon-blood{background:rgba(192,57,43,.2);}
+  .req-icon-organ{background:rgba(52,152,219,.2);}
+  .req-body{flex:1;min-width:0;}
+  .req-title{font-weight:600;font-size:.92rem;}
+  .req-meta{font-size:.78rem;color:var(--muted);margin-top:3px;}
+  .req-actions{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+  .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:.72rem;font-weight:600;}
+  .badge-blood{background:rgba(192,57,43,.2);color:#FF6B6B;border:1px solid rgba(192,57,43,.3);}
+  .badge-organ{background:rgba(52,152,219,.15);color:#5DADE2;border:1px solid rgba(52,152,219,.25);}
+  .badge-critical{background:rgba(192,57,43,.15);color:#FF6B6B;}
+  .badge-urgent{background:rgba(243,156,18,.15);color:var(--gold);}
+  .badge-normal{background:rgba(39,174,96,.12);color:#2ECC71;}
+  .match-btn{padding:7px 14px;border:1px solid rgba(255,255,255,.12);border-radius:8px;
+    background:transparent;color:var(--white);font-size:.8rem;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;}
+  .match-btn:hover{background:rgba(41,128,185,.2);border-color:var(--blue);}
+
+  /* MATCH RESULTS */
+  .match-section{background:var(--navy-l);border:1px solid rgba(255,255,255,.07);border-radius:var(--radius);padding:28px;display:none;}
+  .match-section.show{display:block;}
+  .match-header{margin-bottom:20px;}
+  .match-header h3{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;}
+  .match-header p{font-size:.85rem;color:var(--muted);margin-top:4px;}
+
+  .match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px;}
+  .match-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+    border-radius:10px;padding:16px;transition:border-color .2s;}
+  .match-card:hover{border-color:rgba(39,174,96,.4);}
+  .match-card-name{font-weight:600;font-size:.92rem;margin-bottom:4px;}
+  .match-card-meta{font-size:.78rem;color:var(--muted);line-height:1.6;}
+  .match-card-blood{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:#FF6B6B;margin:8px 0 4px;}
+  .compat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+  .compat-chip{padding:4px 10px;border-radius:20px;font-size:.75rem;font-weight:600;
+    background:rgba(39,174,96,.15);color:#2ECC71;border:1px solid rgba(39,174,96,.25);}
+
+  .inv-match{display:flex;align-items:center;gap:12px;padding:12px 14px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;margin-bottom:8px;}
+  .inv-match-blood{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:#FF6B6B;min-width:36px;}
+  .inv-match-info{flex:1;}
+  .inv-match-units{font-weight:600;font-size:.9rem;}
+  .inv-match-fac{font-size:.78rem;color:var(--muted);margin-top:2px;}
+
+  .no-match{text-align:center;padding:30px;color:var(--muted);}
+  .no-match-icon{font-size:2rem;margin-bottom:10px;}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:30px;right:30px;padding:14px 22px;border-radius:10px;font-size:.9rem;font-weight:500;
+    box-shadow:0 4px 20px rgba(0,0,0,.3);transform:translateY(80px);opacity:0;transition:all .3s;z-index:999;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.success{background:var(--green);color:#fff;}
+  .toast.error{background:var(--crimson);color:#fff;}
+  .loading{color:var(--muted);font-size:.85rem;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><div class="logo-dot"></div>LifeLink</div>
+  <div class="nav-links">
+    <a href="index.html">Dashboard</a>
+    <a href="register.html">Register</a>
+    <a href="inventory.html">Inventory</a>
+    <a href="request.html" class="active">Requests</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="page-header">
+    <h1>Requests & Matching</h1>
+    <p>Create blood or organ requests and instantly find compatible donors</p>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('create', this)">➕ New Request</button>
+    <button class="tab-btn" onclick="switchTab('list', this)">📋 All Requests</button>
+  </div>
+
+  <!-- TAB: CREATE -->
+  <div id="tabCreate">
+    <div class="top-grid">
+
+      <!-- FORM -->
+      <div class="panel">
+        <div class="panel-title">📝 Create Request</div>
+
+        <!-- Type toggle -->
+        <div class="type-toggle">
+          <input type="radio" name="reqType" id="typeBlood" class="type-radio" value="blood" checked>
+          <label for="typeBlood" class="type-label">🩸 Blood</label>
+          <input type="radio" name="reqType" id="typeOrgan" class="type-radio" value="organ">
+          <label for="typeOrgan" class="type-label">🫀 Organ</label>
+        </div>
+
+        <div class="form-group">
+          <label>Recipient *</label>
+          <select id="fRecipient">
+            <option value="">— Loading recipients —</option>
+          </select>
+        </div>
+
+        <!-- Blood fields -->
+        <div id="bloodFields">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Blood Group *</label>
+              <select id="fBlood">
+                <option value="">— Select —</option>
+                <option>A+</option><option>A-</option>
+                <option>B+</option><option>B-</option>
+                <option>AB+</option><option>AB-</option>
+                <option>O+</option><option>O-</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Units Needed</label>
+              <input type="number" id="fUnits" value="1" min="1" max="50">
+            </div>
+          </div>
+        </div>
+
+        <!-- Organ fields -->
+        <div id="organFields" style="display:none">
+          <div class="form-group">
+            <label>Organ Type *</label>
+            <select id="fOrgan">
+              <option value="">— Select Organ —</option>
+              <option>Kidney</option><option>Liver</option>
+              <option>Heart</option><option>Eye</option><option>Lung</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Urgency Level</label>
+          <div class="urgency-row">
+            <input type="radio" name="urgency" id="urgNormal" class="urg-radio" value="normal" checked>
+            <label for="urgNormal" class="urg-label">🟢 Normal</label>
+            <input type="radio" name="urgency" id="urgUrgent" class="urg-radio" value="urgent">
+            <label for="urgUrgent" class="urg-label">🟡 Urgent</label>
+            <input type="radio" name="urgency" id="urgCritical" class="urg-radio" value="critical">
+            <label for="urgCritical" class="urg-label">🔴 Critical</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="fNotes" placeholder="Additional details…">
+        </div>
+
+        <button class="btn btn-primary" onclick="submitRequest()">Submit Request</button>
+      </div>
+
+      <!-- RECENT REQUESTS MINI VIEW -->
+      <div class="panel">
+        <div class="panel-title">🕓 Recent Requests</div>
+        <div id="recentRequests"><p class="loading">Loading…</p></div>
+      </div>
+
+    </div>
+
+    <!-- MATCH RESULTS -->
+    <div class="match-section" id="matchSection">
+      <div class="match-header">
+        <h3>🔍 Compatible Donors Found</h3>
+        <p id="matchSubtitle">Showing matches for your request</p>
+      </div>
+
+      <div id="compatChips" class="compat-chips" style="margin-bottom:16px;"></div>
+
+      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:20px;" class="match-inner-grid">
+        <div>
+          <p style="font-size:.82rem;color:var(--muted);font-weight:500;margin-bottom:12px;text-transform:uppercase;letter-spacing:.06em;">Compatible Donors</p>
+          <div class="match-grid" id="matchDonors"></div>
+        </div>
+        <div>
+          <p style="font-size:.82rem;color:var(--muted);font-weight:500;margin-bottom:12px;text-transform:uppercase;letter-spacing:.06em;">Available Inventory</p>
+          <div id="matchInventory"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: ALL REQUESTS -->
+  <div id="tabList" style="display:none">
+    <div class="panel">
+      <div class="panel-title">📋 All Requests</div>
+      <div id="allRequests"><p class="loading">Loading…</p></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+/* Tab switching */
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tabCreate').style.display = tab === 'create' ? 'block' : 'none';
+  document.getElementById('tabList').style.display   = tab === 'list'   ? 'block' : 'none';
+  if (tab === 'list') loadAllRequests();
+}
+
+/* Toggle blood/organ fields */
+document.querySelectorAll('input[name="reqType"]').forEach(r => {
+  r.addEventListener('change', () => {
+    const isBlood = r.value === 'blood';
+    document.getElementById('bloodFields').style.display = isBlood ? 'block' : 'none';
+    document.getElementById('organFields').style.display = isBlood ? 'none' : 'block';
+  });
+});
+
+/* Load recipients into dropdown */
+async function loadRecipients() {
+  try {
+    const r = await fetch(`${API}/users`);
+    const users = await r.json();
+    const sel = document.getElementById('fRecipient');
+    sel.innerHTML = '<option value="">— Select Recipient —</option>';
+    users.forEach(u => {
+      const opt = document.createElement('option');
+      opt.value = u.id;
+      opt.textContent = `${u.name} (${u.blood_group}) — ${u.role}`;
+      sel.appendChild(opt);
+    });
+  } catch(e) {}
+}
+
+/* Load recent requests (mini view) */
+async function loadRecentRequests() {
+  try {
+    const r = await fetch(`${API}/requests`);
+    const reqs = await r.json();
+    const el = document.getElementById('recentRequests');
+    if (!reqs.length) { el.innerHTML = '<p class="loading">No requests yet</p>'; return; }
+    el.innerHTML = reqs.slice(0,5).map(req => `
+      <div class="req-card">
+        <div class="req-icon ${req.request_type === 'blood' ? 'req-icon-blood' : 'req-icon-organ'}">
+          ${req.request_type === 'blood' ? '🩸' : '🫀'}
+        </div>
+        <div class="req-body">
+          <div class="req-title">${req.recipient_name}</div>
+          <div class="req-meta">
+            ${req.request_type === 'blood' ? req.blood_group + ' · ' + req.units_needed + ' unit(s)' : req.organ_type}
+            &nbsp;·&nbsp;
+            <span class="badge badge-${req.urgency}">${req.urgency.toUpperCase()}</span>
+          </div>
+        </div>
+        <div class="req-actions">
+          <button class="match-btn" onclick="runMatch(${req.id}, '${req.request_type}', '${req.blood_group || req.organ_type}')">🔍 Match</button>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('recentRequests').innerHTML = '<p style="color:#E74C3C">⚠️ Backend offline</p>';
+  }
+}
+
+/* Load all requests (tab) */
+async function loadAllRequests() {
+  try {
+    const r = await fetch(`${API}/requests`);
+    const reqs = await r.json();
+    const el = document.getElementById('allRequests');
+    if (!reqs.length) { el.innerHTML = '<p class="loading">No requests found</p>'; return; }
+    el.innerHTML = reqs.map(req => `
+      <div class="req-card">
+        <div class="req-icon ${req.request_type === 'blood' ? 'req-icon-blood' : 'req-icon-organ'}">
+          ${req.request_type === 'blood' ? '🩸' : '🫀'}
+        </div>
+        <div class="req-body">
+          <div class="req-title">${req.recipient_name} — <span style="color:var(--muted)">${req.request_type === 'blood' ? req.blood_group : req.organ_type}</span></div>
+          <div class="req-meta">
+            ${req.request_type === 'blood' ? req.units_needed + ' unit(s) needed' : 'Organ: ' + req.organ_type}
+            &nbsp;·&nbsp; Status: <strong>${req.status}</strong>
+            &nbsp;·&nbsp; ${new Date(req.created_at).toLocaleDateString()}
+          </div>
+          ${req.notes ? `<div class="req-meta" style="margin-top:4px;font-style:italic">"${req.notes}"</div>` : ''}
+        </div>
+        <div class="req-actions">
+          <span class="badge badge-${req.urgency}">${req.urgency.toUpperCase()}</span>
+          <button class="match-btn" onclick="runMatch(${req.id}, '${req.request_type}', '${req.blood_group || req.organ_type}')">🔍 Match</button>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('allRequests').innerHTML = '<p style="color:#E74C3C">⚠️ Backend offline</p>';
+  }
+}
+
+/* Submit request */
+async function submitRequest() {
+  const type      = document.querySelector('input[name="reqType"]:checked').value;
+  const recipId   = document.getElementById('fRecipient').value;
+  const urgency   = document.querySelector('input[name="urgency"]:checked').value;
+  const notes     = document.getElementById('fNotes').value.trim();
+
+  if (!recipId) return showToast('Select a recipient', 'error');
+
+  const payload = { recipient_id: parseInt(recipId), request_type: type, urgency, notes };
+
+  if (type === 'blood') {
+    const blood = document.getElementById('fBlood').value;
+    const units = parseInt(document.getElementById('fUnits').value);
+    if (!blood) return showToast('Select blood group', 'error');
+    payload.blood_group  = blood;
+    payload.units_needed = units || 1;
+  } else {
+    const organ = document.getElementById('fOrgan').value;
+    if (!organ) return showToast('Select organ type', 'error');
+    payload.organ_type = organ;
+  }
+
+  try {
+    const res = await fetch(`${API}/request`, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showToast(`✅ Request #${data.request_id} created!`);
+    loadRecentRequests();
+    // Auto-run match
+    setTimeout(() => runMatch(data.request_id, type, payload.blood_group || payload.organ_type), 400);
+  } catch(e) {
+    showToast('❌ ' + (e.message || 'Failed'), 'error');
+  }
+}
+
+/* Run match */
+async function runMatch(requestId, type, label) {
+  const section = document.getElementById('matchSection');
+  section.classList.add('show');
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('matchSubtitle').textContent = `Request #${requestId} — ${type === 'blood' ? '🩸' : '🫀'} ${label}`;
+  document.getElementById('matchDonors').innerHTML = '<p class="loading">Finding matches…</p>';
+  document.getElementById('matchInventory').innerHTML = '<p class="loading">Checking inventory…</p>';
+  document.getElementById('compatChips').innerHTML = '';
+
+  try {
+    const r = await fetch(`${API}/match/${requestId}`);
+    const data = await r.json();
+
+    // Compatible types chips
+    if (data.compatible_types && data.compatible_types.length) {
+      document.getElementById('compatChips').innerHTML =
+        `<span style="font-size:.8rem;color:var(--muted);align-self:center;margin-right:4px">Compatible types:</span>` +
+        data.compatible_types.map(t => `<span class="compat-chip">${t}</span>`).join('');
+    }
+
+    // Donors
+    const donors = data.matched_donors || [];
+    document.getElementById('matchDonors').innerHTML = donors.length
+      ? `<div class="match-grid">${donors.map(d => `
+          <div class="match-card">
+            <div class="match-card-blood">${d.blood_group || d.organ_type || '—'}</div>
+            <div class="match-card-name">${d.name}</div>
+            <div class="match-card-meta">
+              📍 ${d.city || '—'}<br>
+              📞 ${d.phone || 'N/A'}<br>
+              ✉️ ${d.email || 'N/A'}
+              ${d.status ? `<br>📋 Status: ${d.status}` : ''}
+            </div>
+          </div>
+        `).join('')}</div>`
+      : '<div class="no-match"><div class="no-match-icon">😔</div><p>No compatible donors found</p></div>';
+
+    // Inventory
+    const inv = data.matched_inventory || [];
+    document.getElementById('matchInventory').innerHTML = inv.length
+      ? inv.map(i => `
+          <div class="inv-match">
+            <div class="inv-match-blood">${i.blood_group}</div>
+            <div class="inv-match-info">
+              <div class="inv-match-units">${i.total_units} units available</div>
+              <div class="inv-match-fac">${i.facilities || 'Multiple facilities'}</div>
+            </div>
+          </div>
+        `).join('')
+      : '<div class="no-match"><div class="no-match-icon">🏦</div><p>No inventory match</p></div>';
+
+  } catch(e) {
+    document.getElementById('matchDonors').innerHTML = '<p style="color:#E74C3C">⚠️ Could not fetch matches</p>';
+  }
+}
+
+// If coming from dashboard "Find Match" link
+if (window.location.hash === '#match') {
+  document.querySelector('.tab-btn').click();
+}
+
+loadRecipients();
+loadRecentRequests();
+</script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Register — LifeLink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --crimson:   #C0392B;
+    --crimson-l: #E74C3C;
+    --crimson-d: #922B21;
+    --navy:      #0D1B2A;
+    --navy-l:    #1A2E45;
+    --slate:     #2C3E50;
+    --silver:    #ECF0F1;
+    --muted:     #7F8C8D;
+    --white:     #FFFFFF;
+    --green:     #27AE60;
+    --radius:    12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--navy); color: var(--white); min-height: 100vh; }
+
+  nav {
+    background: rgba(13,27,42,.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(192,57,43,.3);
+    padding: 0 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px; position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+  .logo-dot { width: 10px; height: 10px; background: var(--crimson); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.5);opacity:.6;} }
+  .nav-links { display: flex; gap: 6px; }
+  .nav-links a { color: rgba(255,255,255,.7); text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: .9rem; font-weight: 500; transition: all .2s; }
+  .nav-links a:hover, .nav-links a.active { background: rgba(192,57,43,.2); color: var(--white); }
+  .nav-links a.active { color: #FF6B6B; }
+
+  .page-wrap { max-width: 1100px; margin: 0 auto; padding: 50px 40px; }
+
+  .page-header { margin-bottom: 40px; }
+  .page-header h1 { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; }
+  .page-header p  { color: var(--muted); margin-top: 8px; }
+
+  .layout { display: grid; grid-template-columns: 1fr 1.6fr; gap: 30px; }
+  @media(max-width: 768px) { .layout { grid-template-columns: 1fr; } .page-wrap { padding: 30px 20px; } nav { padding: 0 20px; } }
+
+  /* ── USERS TABLE PANEL ── */
+  .panel { background: var(--navy-l); border: 1px solid rgba(255,255,255,.07); border-radius: var(--radius); padding: 28px; }
+  .panel-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+  .panel-title::after { content:''; flex:1; height:1px; background:rgba(255,255,255,.08); }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.12);
+    background: transparent; color: rgba(255,255,255,.6); font-size: .8rem;
+    cursor: pointer; transition: all .2s; font-family: 'DM Sans', sans-serif;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    background: rgba(192,57,43,.2); border-color: rgba(192,57,43,.4); color: var(--white);
+  }
+
+  .user-card {
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 14px;
+    transition: border-color .2s;
+  }
+  .user-card:hover { border-color: rgba(192,57,43,.3); }
+  .user-avatar {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--crimson-d), var(--crimson-l));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name  { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-meta  { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 20px;
+    font-size: .72rem; font-weight: 600; flex-shrink: 0;
+  }
+  .badge-blood  { background: rgba(192,57,43,.2); color: #FF6B6B; border: 1px solid rgba(192,57,43,.3); }
+  .badge-donor  { background: rgba(39,174,96,.12); color: #2ECC71; border: 1px solid rgba(39,174,96,.25); }
+  .badge-recip  { background: rgba(52,152,219,.12); color: #5DADE2; border: 1px solid rgba(52,152,219,.25); }
+  .badge-admin  { background: rgba(155,89,182,.12); color: #BB8FCE; border: 1px solid rgba(155,89,182,.25); }
+
+  /* ── FORM ── */
+  .form-panel { background: var(--navy-l); border: 1px solid rgba(255,255,255,.07); border-radius: var(--radius); padding: 32px; }
+  .form-section-title {
+    font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700;
+    margin-bottom: 24px; padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .role-toggle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 24px; }
+  .role-option { display: none; }
+  .role-label {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 16px 10px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .2s;
+    font-size: .85rem; font-weight: 500; text-align: center;
+  }
+  .role-label span { font-size: 1.6rem; }
+  .role-option:checked + .role-label {
+    border-color: var(--crimson);
+    background: rgba(192,57,43,.15);
+    color: var(--white);
+  }
+  .role-label:hover { border-color: rgba(192,57,43,.4); background: rgba(192,57,43,.08); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: .82rem; color: var(--muted); font-weight: 500; }
+  input, select, textarea {
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px;
+    color: var(--white);
+    padding: 11px 14px;
+    font-size: .9rem;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color .2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--crimson); }
+  select option { background: var(--navy-l); color: var(--white); }
+
+  .organ-section { display: none; margin-top: 16px; }
+  .organ-section.show { display: block; }
+  .organ-checks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .organ-check { display: none; }
+  .organ-check-label {
+    padding: 7px 14px; border-radius: 20px;
+    border: 1px solid rgba(255,255,255,.12);
+    font-size: .82rem; cursor: pointer;
+    transition: all .2s;
+  }
+  .organ-check:checked + .organ-check-label {
+    background: rgba(192,57,43,.2); border-color: var(--crimson); color: var(--white);
+  }
+
+  .btn-submit {
+    width: 100%; margin-top: 24px; padding: 14px;
+    background: linear-gradient(135deg, var(--crimson-d), var(--crimson-l));
+    border: none; border-radius: 10px;
+    color: var(--white); font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: opacity .2s, transform .15s;
+  }
+  .btn-submit:hover { opacity: .9; transform: translateY(-1px); }
+  .btn-submit:active { transform: translateY(0); }
+
+  .toast {
+    position: fixed; bottom: 30px; right: 30px;
+    padding: 14px 22px; border-radius: 10px;
+    font-size: .9rem; font-weight: 500;
+    box-shadow: 0 4px 20px rgba(0,0,0,.3);
+    transform: translateY(80px); opacity: 0;
+    transition: all .3s;
+    z-index: 999;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: var(--green); color: #fff; }
+  .toast.error   { background: var(--crimson); color: #fff; }
+  .loading { color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><div class="logo-dot"></div>LifeLink</div>
+  <div class="nav-links">
+    <a href="index.html">Dashboard</a>
+    <a href="register.html" class="active">Register</a>
+    <a href="inventory.html">Inventory</a>
+    <a href="request.html">Requests</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="page-header">
+    <h1>User Registration</h1>
+    <p>Register new donors, recipients, or administrators</p>
+  </div>
+
+  <div class="layout">
+
+    <!-- LEFT: User List -->
+    <div class="panel">
+      <div class="panel-title">👥 Registered Users</div>
+
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="filterUsers('all', this)">All</button>
+        <button class="filter-btn" onclick="filterUsers('donor', this)">Donors</button>
+        <button class="filter-btn" onclick="filterUsers('recipient', this)">Recipients</button>
+      </div>
+
+      <div id="userList"><p class="loading">Loading users…</p></div>
+    </div>
+
+    <!-- RIGHT: Registration Form -->
+    <div class="form-panel">
+      <div class="form-section-title">✏️ New Registration</div>
+
+      <!-- Role Toggle -->
+      <div class="role-toggle">
+        <input type="radio" name="role" id="role_donor" class="role-option" value="donor" checked>
+        <label for="role_donor" class="role-label"><span>🩸</span>Donor</label>
+
+        <input type="radio" name="role" id="role_recipient" class="role-option" value="recipient">
+        <label for="role_recipient" class="role-label"><span>🏥</span>Recipient</label>
+
+        <input type="radio" name="role" id="role_admin" class="role-option" value="admin">
+        <label for="role_admin" class="role-label"><span>⚙️</span>Admin</label>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="fname" placeholder="e.g. Rajan Mehta">
+        </div>
+        <div class="form-group">
+          <label>Email Address *</label>
+          <input type="email" id="femail" placeholder="email@example.com">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="fphone" placeholder="98XXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label>Blood Group *</label>
+          <select id="fblood">
+            <option value="">— Select —</option>
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option>
+            <option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" id="fcity" placeholder="Mumbai, Delhi…">
+        </div>
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" id="fage" placeholder="25" min="18" max="70">
+        </div>
+      </div>
+
+      <!-- Organ Pledge (donors only) -->
+      <div class="organ-section" id="organSection">
+        <label style="font-size:.82rem; color:var(--muted); font-weight:500">Organ Pledge (optional)</label>
+        <div class="organ-checks">
+          <input type="checkbox" class="organ-check" id="org_kidney" value="Kidney">
+          <label for="org_kidney" class="organ-check-label">🫘 Kidney</label>
+
+          <input type="checkbox" class="organ-check" id="org_liver" value="Liver">
+          <label for="org_liver" class="organ-check-label">🟤 Liver</label>
+
+          <input type="checkbox" class="organ-check" id="org_heart" value="Heart">
+          <label for="org_heart" class="organ-check-label">❤️ Heart</label>
+
+          <input type="checkbox" class="organ-check" id="org_eye" value="Eye">
+          <label for="org_eye" class="organ-check-label">👁️ Eye</label>
+
+          <input type="checkbox" class="organ-check" id="org_lung" value="Lung">
+          <label for="org_lung" class="organ-check-label">🫁 Lung</label>
+        </div>
+      </div>
+
+      <button class="btn-submit" onclick="submitForm()">Register</button>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+let allUsers = [];
+
+// Show organ section only for donors
+document.querySelectorAll('input[name="role"]').forEach(r => {
+  r.addEventListener('change', () => {
+    document.getElementById('organSection').classList.toggle('show', r.value === 'donor' && r.checked);
+  });
+});
+document.getElementById('organSection').classList.add('show'); // default donor
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function filterUsers(role, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const filtered = role === 'all' ? allUsers : allUsers.filter(u => u.role === role);
+  renderUsers(filtered);
+}
+
+function renderUsers(users) {
+  const icons = { donor: '🩸', recipient: '🏥', admin: '⚙️' };
+  const badgeClass = { donor: 'badge-donor', recipient: 'badge-recip', admin: 'badge-admin' };
+  document.getElementById('userList').innerHTML = users.length
+    ? users.map(u => `
+      <div class="user-card">
+        <div class="user-avatar">${icons[u.role] || '👤'}</div>
+        <div class="user-info">
+          <div class="user-name">${u.name}</div>
+          <div class="user-meta">${u.city || '—'} · Age ${u.age || '?'}</div>
+        </div>
+        <span class="badge badge-blood">${u.blood_group}</span>
+        <span class="badge ${badgeClass[u.role]}">${u.role}</span>
+      </div>
+    `).join('')
+    : '<p class="loading">No users found</p>';
+}
+
+async function loadUsers() {
+  try {
+    const r = await fetch(`${API}/users`);
+    allUsers = await r.json();
+    renderUsers(allUsers);
+  } catch(e) {
+    document.getElementById('userList').innerHTML = '<p style="color:#E74C3C">⚠️ Backend offline — start Flask server</p>';
+  }
+}
+
+async function submitForm() {
+  const role = document.querySelector('input[name="role"]:checked').value;
+  const name  = document.getElementById('fname').value.trim();
+  const email = document.getElementById('femail').value.trim();
+  const blood = document.getElementById('fblood').value;
+
+  if (!name)  return showToast('Name is required', 'error');
+  if (!email) return showToast('Email is required', 'error');
+  if (!blood) return showToast('Blood group is required', 'error');
+
+  const organs = [...document.querySelectorAll('.organ-check:checked')].map(c => c.value);
+
+  const payload = {
+    name, email, role, blood_group: blood,
+    phone: document.getElementById('fphone').value.trim(),
+    city:  document.getElementById('fcity').value.trim(),
+    age:   parseInt(document.getElementById('fage').value) || null,
+    pledge_organ: organs.length > 0,
+    organs
+  };
+
+  try {
+    const res = await fetch(`${API}/register`, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showToast(`✅ ${name} registered as ${role}!`);
+    // Reset form
+    document.getElementById('fname').value = '';
+    document.getElementById('femail').value = '';
+    document.getElementById('fphone').value = '';
+    document.getElementById('fcity').value = '';
+    document.getElementById('fage').value = '';
+    document.getElementById('fblood').value = '';
+    document.querySelectorAll('.organ-check').forEach(c => c.checked = false);
+    loadUsers();
+  } catch(e) {
+    showToast('❌ ' + (e.message || 'Registration failed'), 'error');
+  }
+}
+
+loadUsers();
+</script>
+</body>
+</html>
